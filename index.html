@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Wallet Pro Max</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #818cf8;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        /* Dark Mode Variables */
+        [data-theme="dark"] {
+            --primary: #6366f1;
+            --secondary: #4338ca;
+            --bg-color: #111827;
+            --card-bg: #1f2937;
+            --text-color: #f9fafb;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            transition: 0.3s;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        /* Header & Profile */
+        .header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .profile { display: flex; align-items: center; gap: 10px; }
+        .avatar {
+            width: 40px; height: 40px;
+            background: var(--primary); color: white;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold;
+        }
+        .theme-toggle { cursor: pointer; font-size: 1.2rem; }
+
+        /* Balance Card */
+        .balance-card {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            margin: 0 20px;
+            padding: 25px;
+            border-radius: 20px;
+            color: white;
+            box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.4);
+        }
+        .balance-title { font-size: 0.85rem; opacity: 0.9; }
+        .balance-amount { font-size: 2rem; font-weight: 700; margin: 5px 0 15px 0; }
+        .balance-actions { display: flex; gap: 10px; }
+        .action-btn {
+            background: rgba(255,255,255,0.2);
+            border: none; color: white;
+            padding: 8px 15px; border-radius: 10px;
+            cursor: pointer; font-size: 0.85rem;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .action-btn:hover { background: rgba(255,255,255,0.3); }
+
+        /* Menus Grid */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding: 25px 20px;
+            text-align: center;
+        }
+        .menu-item { cursor: pointer; transition: transform 0.2s; }
+        .menu-item:hover { transform: translateY(-3px); }
+        .icon-box {
+            width: 50px; height: 50px;
+            background: var(--bg-color);
+            border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 8px auto;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+        .menu-label { font-size: 0.75rem; font-weight: 600; }
+
+        /* Chart Section */
+        .chart-container {
+            padding: 0 20px;
+            height: 200px;
+            margin-bottom: 20px;
+        }
+
+        /* History */
+        .history-section {
+            padding: 20px;
+            background: var(--bg-color);
+            border-radius: 25px 25px 0 0;
+            min-height: 300px;
+        }
+        .history-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 15px;
+        }
+        .history-list { list-style: none; padding: 0; margin: 0; }
+        .history-item {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .tx-info h4 { margin: 0 0 5px 0; font-size: 0.95rem; }
+        .tx-info p { margin: 0; font-size: 0.75rem; opacity: 0.6; }
+        .tx-amount { font-weight: bold; }
+        .plus { color: var(--success); }
+        .minus { color: var(--danger); }
+
+        /* Modal (Popup) */
+        .modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            width: 85%; max-width: 350px;
+            text-align: center;
+        }
+        .modal-input {
+            width: 100%; padding: 12px;
+            margin: 15px 0;
+            border: 1px solid #ccc; border-radius: 10px;
+            background: var(--bg-color); color: var(--text-color);
+            box-sizing: border-box;
+        }
+        .modal-btns { display: flex; gap: 10px; justify-content: center; }
+        .btn-confirm { background: var(--primary); color: white; padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer; }
+        .btn-cancel { background: #9ca3af; color: white; padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer; }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #333; color: white; padding: 12px 24px; border-radius: 50px;
+            font-size: 0.9rem; opacity: 0; transition: 0.3s; pointer-events: none;
+        }
+        .toast.show { opacity: 1; bottom: 40px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="profile" onclick="gantiNama()">
+            <div class="avatar" id="avatarLetter">U</div>
+            <div>
+                <small style="opacity:0.7">Selamat Datang,</small>
+                <div style="font-weight:bold" id="usernameDisplay">User</div>
+            </div>
+        </div>
+        <div class="theme-toggle" onclick="toggleTheme()">
+            <i class="fas fa-moon" id="themeIcon"></i>
+        </div>
+    </div>
+
+    <div class="balance-card">
+        <div class="balance-title">Saldo Aktif</div>
+        <div class="balance-amount" id="mainBalance">Rp 0</div>
+        <div class="balance-actions">
+            <button class="action-btn" onclick="openModal('topup')"><i class="fas fa-plus-circle"></i> Top Up</button>
+            <button class="action-btn" onclick="openModal('transfer')"><i class="fas fa-paper-plane"></i> Kirim</button>
+        </div>
+    </div>
+
+    <div class="menu-grid">
+        <div class="menu-item" onclick="openModal('topup')">
+            <div class="icon-box"><i class="fas fa-wallet"></i></div>
+            <div class="menu-label">Isi Saldo</div>
+        </div>
+        <div class="menu-item" onclick="openModal('transfer')">
+            <div class="icon-box"><i class="fas fa-exchange-alt"></i></div>
+            <div class="menu-label">Transfer</div>
+        </div>
+        <div class="menu-item" onclick="downloadCSV()">
+            <div class="icon-box"><i class="fas fa-file-export"></i></div>
+            <div class="menu-label">Laporan</div>
+        </div>
+        <div class="menu-item" onclick="resetData()">
+            <div class="icon-box" style="color: var(--danger)"><i class="fas fa-trash"></i></div>
+            <div class="menu-label">Reset</div>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="expenseChart"></canvas>
+    </div>
+
+    <div class="history-section">
+        <div class="history-header">
+            <h3>Transaksi Terakhir</h3>
+            <small onclick="downloadCSV()" style="color: var(--primary); cursor: pointer;">Lihat Semua</small>
+        </div>
+        <ul class="history-list" id="historyList">
+            </ul>
+    </div>
+</div>
+
+<div class="modal" id="transaksiModal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Judul</h3>
+        <input type="number" id="modalAmount" class="modal-input" placeholder="Masukkan Nominal (Rp)">
+        <input type="text" id="modalNote" class="modal-input" placeholder="Catatan / No. Tujuan">
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeModal()">Batal</button>
+            <button class="btn-confirm" onclick="prosesTransaksi()">Konfirmasi</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Transaksi Berhasil!</div>
+
+<script>
+    // State Awal
+    let appData = JSON.parse(localStorage.getItem('wallet_ultimate')) || {
+        saldo: 0,
+        username: 'Sultan',
+        theme: 'light',
+        transaksi: []
+    };
+
+    let currentMode = ''; // 'topup' atau 'transfer'
+    let myChart = null;
+
+    // --- Inisialisasi ---
+    function init() {
+        document.getElementById('usernameDisplay').innerText = appData.username;
+        document.getElementById('avatarLetter').innerText = appData.username.charAt(0).toUpperCase();
+        applyTheme(appData.theme);
+        updateUI();
+    }
+
+    // --- Core Logic ---
+    function updateUI() {
+        // 1. Update Saldo
+        document.getElementById('mainBalance').innerText = formatRupiah(appData.saldo);
+
+        // 2. Update List Riwayat
+        const list = document.getElementById('historyList');
+        list.innerHTML = '';
+        
+        const riwayatTerbalik = [...appData.transaksi].reverse().slice(0, 10); // Ambil 10 terakhir
+
+        if(riwayatTerbalik.length === 0) {
+            list.innerHTML = '<p style="text-align:center; opacity:0.5; margin-top:20px;">Belum ada transaksi.</p>';
+        }
+
+        riwayatTerbalik.forEach(tx => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+            li.innerHTML = `
+                <div class="tx-info">
+                    <h4>${tx.judul}</h4>
+                    <p>${tx.tanggal} • ${tx.ket}</p>
+                </div>
+                <div class="tx-amount ${tx.tipe === 'masuk' ? 'plus' : 'minus'}">
+                    ${tx.tipe === 'masuk' ? '+' : '-'} ${formatRupiah(tx.nominal)}
+                </div>
+            `;
+            list.appendChild(li);
+        });
+
+        // 3. Update Chart
+        updateChart();
+        
+        // 4. Save to LocalStorage
+        localStorage.setItem('wallet_ultimate', JSON.stringify(appData));
+    }
+
+    function prosesTransaksi() {
+        const amount = parseInt(document.getElementById('modalAmount').value);
+        const note = document.getElementById('modalNote').value || '-';
+        
+        if (!amount || amount <= 0) {
+            showToast("Masukkan nominal yang valid!");
+            return;
+        }
+
+        const tanggal = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'short', hour:'2-digit', minute:'2-digit'});
+
+        if (currentMode === 'topup') {
+            appData.saldo += amount;
+            appData.transaksi.push({
+                tipe: 'masuk',
+                nominal: amount,
+                judul: 'Isi Saldo',
+                ket: 'Via Transfer Bank',
+                tanggal: tanggal
+            });
+            showToast("Top Up Berhasil!");
+        } else if (currentMode === 'transfer') {
+            if (amount > appData.saldo) {
+                showToast("Saldo tidak cukup!");
+                return;
+            }
+            appData.saldo -= amount;
+            appData.transaksi.push({
+                tipe: 'keluar',
+                nominal: amount,
+                judul: 'Transfer Keluar',
+                ket: 'Ke: ' + note,
+                tanggal: tanggal
+            });
+            showToast("Transfer Berhasil!");
+        }
+
+        closeModal();
+        updateUI();
+    }
+
+    // --- Chart Logic ---
+    function updateChart() {
+        const pemasukan = appData.transaksi.filter(t => t.tipe === 'masuk').reduce((acc, curr) => acc + curr.nominal, 0);
+        const pengeluaran = appData.transaksi.filter(t => t.tipe === 'keluar').reduce((acc, curr) => acc + curr.nominal, 0);
+
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        
+        if (myChart) myChart.destroy();
+
+        myChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pemasukan', 'Pengeluaran'],
+                datasets: [{
+                    data: [pemasukan, pengeluaran],
+                    backgroundColor: ['#10b981', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { color: getComputedStyle(document.body).getPropertyValue('--text-color') } }
+                }
+            }
+        });
+    }
+
+    // --- Utilities & Fitur Tambahan ---
+
+    function openModal(mode) {
+        currentMode = mode;
+        document.getElementById('transaksiModal').style.display = 'flex';
+        document.getElementById('modalAmount').value = '';
+        document.getElementById('modalNote').value = '';
+        
+        if(mode === 'topup') {
+            document.getElementById('modalTitle').innerText = "Isi Saldo";
+            document.getElementById('modalNote').placeholder = "Catatan (Opsional)";
+        } else {
+            document.getElementById('modalTitle').innerText = "Transfer Uang";
+            document.getElementById('modalNote').placeholder = "Nomor Tujuan / Nama";
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('transaksiModal').style.display = 'none';
+    }
+
+    function formatRupiah(angka) {
+        return "Rp " + angka.toLocaleString('id-ID');
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function gantiNama() {
+        const namaBaru = prompt("Masukkan nama panggilan Anda:", appData.username);
+        if (namaBaru) {
+            appData.username = namaBaru;
+            updateUI();
+            location.reload(); 
+        }
+    }
+
+    function toggleTheme() {
+        appData.theme = appData.theme === 'light' ? 'dark' : 'light';
+        applyTheme(appData.theme);
+        updateUI(); // Untuk update warna chart
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        const icon = document.getElementById('themeIcon');
+        icon.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+    }
+
+    function resetData() {
+        if(confirm("Yakin ingin menghapus semua data dompet?")) {
+            localStorage.removeItem('wallet_ultimate');
+            location.reload();
+        }
+    }
+
+    function downloadCSV() {
+        if(appData.transaksi.length === 0) {
+            showToast("Belum ada data untuk diunduh!");
+            return;
+        }
+        
+        let csvContent = "data:text/csv;charset=utf-8,Tanggal,Tipe,Judul,Keterangan,Nominal\n";
+        appData.transaksi.forEach(row => {
+            csvContent += `${row.tanggal},${row.tipe},${row.judul},${row.ket},${row.nominal}\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "laporan_keuangan.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Jalankan aplikasi
+    init();
+
+</script>
+</body>
+</html>
